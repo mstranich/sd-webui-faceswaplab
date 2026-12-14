@@ -75,7 +75,7 @@ def extract_faces(
             [PostProcessingOptions], components
         ).pop()
         images = [
-            Image.open(file.name) for file in files  # type: ignore
+            Image.open(file if isinstance(file, str) else file.name) for file in files  # type: ignore
         ]  # potentially greedy but Image.open is supposed to be lazy
         result_images = swapper.extract_faces(
             images, extract_path=extract_path, postprocess_options=postprocess_options
@@ -159,7 +159,10 @@ def build_face_checkpoint_and_save(
 
         gender = getattr(Gender, str_gender)
         logger.info("Chosen gender : %s", gender)
-        images: list[PILImage] = [Image.open(file.name) for file in batch_files]  # type: ignore
+        images: list[PILImage] = [
+            Image.open(file if isinstance(file, str) else file.name)
+            for file in batch_files  # type: ignore
+        ]
         preview_image: PILImage | None = (
             face_checkpoints.build_face_checkpoint_and_save(
                 images=images, name=name, overwrite=overwrite, gender=gender
@@ -222,7 +225,7 @@ def batch_process(
         ]
         postprocess_options = classes[-1]
 
-        images_paths = [file.name for file in files]  # type: ignore
+        images_paths = [file if isinstance(file, str) else file.name for file in files]  # type: ignore
 
         return (
             swapper.batch_process(
@@ -249,7 +252,7 @@ def tools_ui() -> None:
             )
             with gr.Row():
                 build_batch_files = gr.components.File(
-                    type="file",
+                    type="filepath",
                     file_count="multiple",
                     label="Batch Sources Images",
                     optional=True,
@@ -310,7 +313,7 @@ def tools_ui() -> None:
             )
             with gr.Row():
                 extracted_source_files = gr.components.File(
-                    type="file",
+                    type="filepath",
                     file_count="multiple",
                     label="Batch Sources Images",
                     optional=True,
@@ -366,7 +369,7 @@ def tools_ui() -> None:
             )
             with gr.Row():
                 batch_source_files = gr.components.File(
-                    type="file",
+                    type="filepath",
                     file_count="multiple",
                     label="Batch Sources Images",
                     optional=True,

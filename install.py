@@ -1,7 +1,7 @@
 import launch
 import os
 import sys
-import pkg_resources
+import importlib.metadata
 from packaging.version import parse
 
 
@@ -22,10 +22,8 @@ def check_install() -> None:
     def is_installed(package: str) -> bool:
         package_name = package.split("==")[0].split(">=")[0].strip()
         try:
-            installed_version = parse(
-                pkg_resources.get_distribution(package_name).version
-            )
-        except pkg_resources.DistributionNotFound:
+            installed_version = parse(importlib.metadata.version(package_name))
+        except importlib.metadata.PackageNotFoundError:
             return False
 
         if "==" in package:

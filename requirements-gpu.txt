@@ -1,11 +1,10 @@
 cython
 insightface==0.7.3
 onnx>=1.14.0
-protobuf>=3.20.2
+protobuf>=3.20.0
 opencv-python
 pandas
 albumentations==1.4.3
 pydantic
 safetensors
-onnxruntime>=1.15.0
 onnxruntime-gpu>=1.15.0
