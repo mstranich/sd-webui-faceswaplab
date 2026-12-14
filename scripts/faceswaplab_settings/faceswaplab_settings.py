@@ -264,26 +264,27 @@ def on_ui_settings() -> None:
 
     from scripts.faceswaplab_swapping.facefusion_masker import (
         DEFAULT_FACEFUSION_MODELS_DIR,
+        FACE_MASK_AREA_SET,
         FACE_MASK_REGION_SET,
     )
 
     shared.opts.add_option(
-        "faceswaplab_mask_mode",
+        "faceswaplab_face_mask_types",
         shared.OptionInfo(
-            "facefusion",
-            "Face Mask engine (facefusion = Box + XSeg + BiSeNet, legacy = original BiSeNet)",
-            gr.Radio,
-            {"choices": ["facefusion", "legacy"]},
+            ["occlusion"],
+            "Face Mask Types",
+            gr.CheckboxGroup,
+            {"choices": ["box", "occlusion", "area", "region"]},
             section=section,
         ),
     )
     shared.opts.add_option(
-        "faceswaplab_face_mask_types",
+        "faceswaplab_face_mask_areas",
         shared.OptionInfo(
-            ["box", "occlusion", "region"],
-            "FaceFusion Mask types",
+            list(FACE_MASK_AREA_SET.keys()),
+            "Face Mask Areas",
             gr.CheckboxGroup,
-            {"choices": ["box", "occlusion", "region"]},
+            {"choices": list(FACE_MASK_AREA_SET.keys())},
             section=section,
         ),
     )
@@ -310,7 +311,7 @@ def on_ui_settings() -> None:
     shared.opts.add_option(
         "faceswaplab_face_mask_regions",
         shared.OptionInfo(
-            [k for k in FACE_MASK_REGION_SET.keys() if k != "mouth"],
+            list(FACE_MASK_REGION_SET.keys()),
             "FaceFusion Mask regions (uncheck mouth/lower-lip to preserve original mouth/tongue)",
             gr.CheckboxGroup,
             {"choices": list(FACE_MASK_REGION_SET.keys())},

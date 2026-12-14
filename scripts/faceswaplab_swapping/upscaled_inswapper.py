@@ -108,59 +108,66 @@ def dilate_mask(mask: CV2ImgU8, kernel_size: int = 5, iterations: int = 1) -> CV
     return dilated_mask
 
 
-def get_face_mask(aimg: CV2ImgU8, bgr_fake: CV2ImgU8) -> CV2ImgU8:
+def get_face_mask(
+    aimg: CV2ImgU8,
+    bgr_fake: CV2ImgU8,
+    face_landmark_68: Optional[np.ndarray] = None,
+) -> CV2ImgU8:
     """
-    Generates a face mask using FaceFusion masking (box/occlusion/region) or legacy BiSeNet.
+    Generates a face mask (box/occlusion/area/region) with legacy fallback if ONNX models are missing.
 
     Args:
         aimg (CV2Img): Input target face crop.
         bgr_fake (CV2Img): Input swapped face crop.
+        face_landmark_68 (Optional[np.ndarray]): 68-point landmarks in `aimg` coordinates.
 
     Returns:
         CV2Img: The face mask (uint8, 0..255).
     """
-    if get_sd_option("faceswaplab_mask_mode", "facefusion") == "facefusion":
-        try:
-            from scripts.faceswaplab_swapping.facefusion_masker import (
-                DEFAULT_FACEFUSION_MODELS_DIR,
-                FACE_MASK_REGION_SET,
-                create_combined_mask,
-            )
+    try:
+        from scripts.faceswaplab_swapping.facefusion_masker import (
+            DEFAULT_FACEFUSION_MODELS_DIR,
+            FACE_MASK_AREA_SET,
+            FACE_MASK_REGION_SET,
+            create_combined_mask,
+        )
 
-            mask_types = get_sd_option(
-                "faceswaplab_face_mask_types", ["box", "occlusion"]
-            )
-            occluder_model = get_sd_option("faceswaplab_face_occluder_model", "xseg_3")
-            parser_model = get_sd_option(
-                "faceswaplab_face_parser_model", "bisenet_resnet_34"
-            )
-            mask_regions = get_sd_option(
-                "faceswaplab_face_mask_regions", list(FACE_MASK_REGION_SET.keys())
-            )
-            mask_blur = float(get_sd_option("faceswaplab_face_mask_blur", 0.3))
-            padding = (
-                int(get_sd_option("faceswaplab_face_mask_padding_top", 0)),
-                int(get_sd_option("faceswaplab_face_mask_padding_right", 0)),
-                int(get_sd_option("faceswaplab_face_mask_padding_bottom", 0)),
-                int(get_sd_option("faceswaplab_face_mask_padding_left", 0)),
-            )
-            models_dir = get_sd_option(
-                "faceswaplab_facefusion_models_dir", DEFAULT_FACEFUSION_MODELS_DIR
-            )
-            return create_combined_mask(
-                aimg,
-                mask_types=mask_types,
-                occluder_model=occluder_model,
-                parser_model=parser_model,
-                mask_blur=mask_blur,
-                mask_padding=padding,
-                mask_regions=mask_regions,
-                models_dir=models_dir,
-            )
-        except Exception as e:
-            logger.warning(
-                "FaceFusion mask failed (%s), falling back to legacy mask.", e
-            )
+        mask_types = get_sd_option("faceswaplab_face_mask_types", ["occlusion"])
+        occluder_model = get_sd_option("faceswaplab_face_occluder_model", "xseg_3")
+        parser_model = get_sd_option(
+            "faceswaplab_face_parser_model", "bisenet_resnet_34"
+        )
+        mask_areas = get_sd_option(
+            "faceswaplab_face_mask_areas", list(FACE_MASK_AREA_SET.keys())
+        )
+        mask_regions = get_sd_option(
+            "faceswaplab_face_mask_regions",
+            list(FACE_MASK_REGION_SET.keys()),
+        )
+        mask_blur = float(get_sd_option("faceswaplab_face_mask_blur", 0.3))
+        padding = (
+            int(get_sd_option("faceswaplab_face_mask_padding_top", 0)),
+            int(get_sd_option("faceswaplab_face_mask_padding_right", 0)),
+            int(get_sd_option("faceswaplab_face_mask_padding_bottom", 0)),
+            int(get_sd_option("faceswaplab_face_mask_padding_left", 0)),
+        )
+        models_dir = get_sd_option(
+            "faceswaplab_facefusion_models_dir", DEFAULT_FACEFUSION_MODELS_DIR
+        )
+        return create_combined_mask(
+            aimg,
+            mask_types=mask_types,
+            occluder_model=occluder_model,
+            parser_model=parser_model,
+            mask_blur=mask_blur,
+            mask_padding=padding,
+            mask_regions=mask_regions,
+            mask_areas=mask_areas,
+            face_landmark_68=face_landmark_68,
+            models_dir=models_dir,
+        )
+    except Exception as e:
+        logger.warning("Face mask failed (%s), falling back to legacy mask.", e)
 
     mask1 = generate_face_mask(aimg, device=shared.device)
     mask2 = generate_face_mask(bgr_fake, device=shared.device)
@@ -259,17 +266,9 @@ class UpscaledINSwapper(INSwapper):
                         bgr_fake, inswapper_options=options, k=k
                     )
 
-                    use_ff_mask = (
-                        get_sd_option("faceswaplab_mask_mode", "facefusion")
-                        == "facefusion"
-                        and bool(
-                            get_sd_option(
-                                "faceswaplab_face_mask_types",
-                                ["box", "occlusion", "region"],
-                            )
-                        )
+                    use_mask = options.improved_mask or bool(
+                        get_sd_option("faceswaplab_face_mask_types", ["occlusion"])
                     )
-                    use_mask = options.improved_mask or use_ff_mask
 
                     fake_diff: CV2ImgU8 = None  # type: ignore
 
@@ -299,7 +298,12 @@ class UpscaledINSwapper(INSwapper):
                             )
 
                         logger.info("improved_mask")
-                        mask = get_face_mask(aimg, bgr_fake)
+                        lmk68 = getattr(target_face, "landmark_3d_68", None)
+                        crop_lmk68 = None
+                        if lmk68 is not None and len(lmk68) >= 68:
+                            pts = np.asarray(lmk68[:68, :2], dtype=np.float32)
+                            crop_lmk68 = cv2.transform(pts[None, :, :], M)[0]
+                        mask = get_face_mask(aimg, bgr_fake, face_landmark_68=crop_lmk68)
                         # save_img_debug(cv2_to_pil(bgr_fake), "Before Mask")
                         bgr_fake = merge_images_with_mask(aimg, bgr_fake, mask)
                         # save_img_debug(cv2_to_pil(bgr_fake), "After Mask")

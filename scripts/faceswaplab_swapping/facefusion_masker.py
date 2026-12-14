@@ -10,6 +10,12 @@ DEFAULT_FACEFUSION_MODELS_DIR = (
     r"D:\pinokio\api\facefusion-pinokio.git\facefusion\.assets\models"
 )
 
+FACE_MASK_AREA_SET: Dict[str, List[int]] = {
+    "upper-face": [0, 1, 2, 31, 32, 33, 34, 35, 14, 15, 16, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17],
+    "lower-face": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 35, 34, 33, 32, 31],
+    "mouth": [48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67],
+}
+
 FACE_MASK_REGION_SET: Dict[str, int] = {
     "skin": 1,
     "left-eyebrow": 2,
@@ -117,6 +123,29 @@ def create_occlusion_mask(
     return occlusion_mask.astype(np.float32)
 
 
+def create_area_mask(
+    crop_vision_frame: np.ndarray,
+    face_landmark_68: np.ndarray,
+    face_mask_areas: Sequence[str],
+) -> np.ndarray:
+    """Create a convex-hull area mask from 68-point landmarks (float32 in [0, 1])."""
+    h, w = crop_vision_frame.shape[:2]
+    landmark_points: List[int] = []
+    for area in face_mask_areas:
+        if area in FACE_MASK_AREA_SET:
+            landmark_points.extend(FACE_MASK_AREA_SET[area])
+    if not landmark_points:
+        return np.zeros((h, w), dtype=np.float32)
+
+    convex_hull = cv2.convexHull(face_landmark_68[landmark_points].astype(np.int32))
+    area_mask = np.zeros((h, w), dtype=np.float32)
+    cv2.fillConvexPoly(area_mask, convex_hull, 1.0)
+    area_mask = (
+        cv2.GaussianBlur(area_mask.clip(0, 1), (0, 0), 5).clip(0.5, 1) - 0.5
+    ) * 2
+    return area_mask.astype(np.float32)
+
+
 def create_region_mask(
     crop_vision_frame: np.ndarray,
     face_mask_regions: Sequence[str],
@@ -157,9 +186,11 @@ def create_combined_mask(
     mask_blur: float = 0.3,
     mask_padding: Tuple[int, int, int, int] = (0, 0, 0, 0),
     mask_regions: Optional[Sequence[str]] = None,
+    mask_areas: Optional[Sequence[str]] = None,
+    face_landmark_68: Optional[np.ndarray] = None,
     models_dir: Optional[str] = None,
 ) -> np.ndarray:
-    """Combine selected FaceFusion masks and return a uint8 [0..255] mask."""
+    """Combine selected face masks and return a uint8 [0..255] mask."""
     masks: List[np.ndarray] = []
 
     if "box" in mask_types:
@@ -176,6 +207,19 @@ def create_combined_mask(
                 crop_vision_frame,
                 model_name=occluder_model,
                 models_dir=models_dir,
+            )
+        )
+    if "area" in mask_types and face_landmark_68 is not None:
+        areas = (
+            mask_areas
+            if mask_areas is not None
+            else list(FACE_MASK_AREA_SET.keys())
+        )
+        masks.append(
+            create_area_mask(
+                crop_vision_frame,
+                face_landmark_68=face_landmark_68,
+                face_mask_areas=areas,
             )
         )
     if "region" in mask_types:

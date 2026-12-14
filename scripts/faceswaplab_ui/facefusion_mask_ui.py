@@ -3,7 +3,10 @@ from typing import Any
 import gradio as gr
 from modules import shared
 
-from scripts.faceswaplab_swapping.facefusion_masker import FACE_MASK_REGION_SET
+from scripts.faceswaplab_swapping.facefusion_masker import (
+    FACE_MASK_AREA_SET,
+    FACE_MASK_REGION_SET,
+)
 from scripts.faceswaplab_utils.sd_utils import get_sd_option
 
 
@@ -18,28 +21,36 @@ def _bind_opt(component: Any, opt_key: str) -> None:
 
 
 def facefusion_mask_ui(id_prefix: str = "faceswaplab") -> None:
-    """Render the FaceFusion Face Mask accordion wired live to shared.opts."""
+    """Render the Face Mask accordion wired live to shared.opts."""
+    areas = list(FACE_MASK_AREA_SET.keys())
     regions = list(FACE_MASK_REGION_SET.keys())
-    default_regions = [r for r in regions if r != "mouth"]
 
-    with gr.Accordion("FaceFusion Face Mask", open=False):
-        gr.Markdown(
-            "Applies automatically when **Face Mask Engine** is set to `facefusion` "
-            "(recommended: set an Upscaler like `Lanczos` in the Face unit for best mask precision)."
-        )
-        mask_mode = gr.Radio(
-            choices=["facefusion", "legacy"],
-            value=get_sd_option("faceswaplab_mask_mode", "facefusion"),
-            label="Face Mask Engine",
-            elem_id=f"{id_prefix}_ff_mask_mode",
-        )
+    with gr.Accordion("Face Mask", open=False):
         mask_types = gr.CheckboxGroup(
-            choices=["box", "occlusion", "region"],
-            value=get_sd_option(
-                "faceswaplab_face_mask_types", ["box", "occlusion", "region"]
-            ),
+            choices=["box", "occlusion", "area", "region"],
+            value=get_sd_option("faceswaplab_face_mask_types", ["occlusion"]),
             label="Face Mask Types",
             elem_id=f"{id_prefix}_ff_mask_types",
+        )
+        mask_areas = gr.CheckboxGroup(
+            choices=areas,
+            value=get_sd_option("faceswaplab_face_mask_areas", areas),
+            label="Face Mask Areas",
+            elem_id=f"{id_prefix}_ff_mask_areas",
+        )
+        mask_regions = gr.CheckboxGroup(
+            choices=regions,
+            value=get_sd_option("faceswaplab_face_mask_regions", regions),
+            label="Face Mask Regions",
+            elem_id=f"{id_prefix}_ff_mask_regions",
+        )
+        mask_blur = gr.Slider(
+            minimum=0.0,
+            maximum=1.0,
+            step=0.05,
+            value=get_sd_option("faceswaplab_face_mask_blur", 0.3),
+            label="Face Mask Blur",
+            elem_id=f"{id_prefix}_ff_mask_blur",
         )
         with gr.Row():
             occluder_model = gr.Dropdown(
@@ -54,20 +65,6 @@ def facefusion_mask_ui(id_prefix: str = "faceswaplab") -> None:
                 label="Parser Model (Region)",
                 elem_id=f"{id_prefix}_ff_parser_model",
             )
-        mask_regions = gr.CheckboxGroup(
-            choices=regions,
-            value=get_sd_option("faceswaplab_face_mask_regions", default_regions),
-            label="Face Mask Regions (uncheck mouth / lower-lip to keep original mouth/tongue)",
-            elem_id=f"{id_prefix}_ff_mask_regions",
-        )
-        mask_blur = gr.Slider(
-            minimum=0.0,
-            maximum=1.0,
-            step=0.05,
-            value=get_sd_option("faceswaplab_face_mask_blur", 0.3),
-            label="Box Mask Blur",
-            elem_id=f"{id_prefix}_ff_mask_blur",
-        )
         with gr.Row():
             pad_top = gr.Slider(
                 0,
@@ -102,12 +99,12 @@ def facefusion_mask_ui(id_prefix: str = "faceswaplab") -> None:
                 elem_id=f"{id_prefix}_ff_pad_left",
             )
 
-        _bind_opt(mask_mode, "faceswaplab_mask_mode")
         _bind_opt(mask_types, "faceswaplab_face_mask_types")
-        _bind_opt(occluder_model, "faceswaplab_face_occluder_model")
-        _bind_opt(parser_model, "faceswaplab_face_parser_model")
+        _bind_opt(mask_areas, "faceswaplab_face_mask_areas")
         _bind_opt(mask_regions, "faceswaplab_face_mask_regions")
         _bind_opt(mask_blur, "faceswaplab_face_mask_blur")
+        _bind_opt(occluder_model, "faceswaplab_face_occluder_model")
+        _bind_opt(parser_model, "faceswaplab_face_parser_model")
         _bind_opt(pad_top, "faceswaplab_face_mask_padding_top")
         _bind_opt(pad_right, "faceswaplab_face_mask_padding_right")
         _bind_opt(pad_bottom, "faceswaplab_face_mask_padding_bottom")
