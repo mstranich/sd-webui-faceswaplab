@@ -48,11 +48,11 @@ def merge_images_with_mask(
 
     if image1.shape != image2.shape or image1.shape[:2] != mask.shape:
         raise ValueError("Img should have the same shape")
-    mask = mask.astype(np.uint8)
-    masked_region = cv2.bitwise_and(image2, image2, mask=mask)
-    inverse_mask = cv2.bitwise_not(mask)
-    empty_region = cv2.bitwise_and(image1, image1, mask=inverse_mask)
-    merged_image = cv2.add(empty_region, masked_region)
+    alpha = (mask.astype(np.float32) / 255.0)[:, :, None]
+    merged_image = (
+        image1.astype(np.float32) * (1.0 - alpha)
+        + image2.astype(np.float32) * alpha
+    ).clip(0, 255).astype(np.uint8)
     return merged_image
 
 
@@ -110,15 +110,58 @@ def dilate_mask(mask: CV2ImgU8, kernel_size: int = 5, iterations: int = 1) -> CV
 
 def get_face_mask(aimg: CV2ImgU8, bgr_fake: CV2ImgU8) -> CV2ImgU8:
     """
-    Generates a face mask by performing bitwise OR on two face masks and then dilating the result.
+    Generates a face mask using FaceFusion masking (box/occlusion/region) or legacy BiSeNet.
 
     Args:
-        aimg (CV2Img): Input image for generating the first face mask.
-        bgr_fake (CV2Img): Input image for generating the second face mask.
+        aimg (CV2Img): Input target face crop.
+        bgr_fake (CV2Img): Input swapped face crop.
 
     Returns:
-        CV2Img: The combined and dilated face mask.
+        CV2Img: The face mask (uint8, 0..255).
     """
+    if get_sd_option("faceswaplab_mask_mode", "facefusion") == "facefusion":
+        try:
+            from scripts.faceswaplab_swapping.facefusion_masker import (
+                DEFAULT_FACEFUSION_MODELS_DIR,
+                FACE_MASK_REGION_SET,
+                create_combined_mask,
+            )
+
+            mask_types = get_sd_option(
+                "faceswaplab_face_mask_types", ["box", "occlusion"]
+            )
+            occluder_model = get_sd_option("faceswaplab_face_occluder_model", "xseg_3")
+            parser_model = get_sd_option(
+                "faceswaplab_face_parser_model", "bisenet_resnet_34"
+            )
+            mask_regions = get_sd_option(
+                "faceswaplab_face_mask_regions", list(FACE_MASK_REGION_SET.keys())
+            )
+            mask_blur = float(get_sd_option("faceswaplab_face_mask_blur", 0.3))
+            padding = (
+                int(get_sd_option("faceswaplab_face_mask_padding_top", 0)),
+                int(get_sd_option("faceswaplab_face_mask_padding_right", 0)),
+                int(get_sd_option("faceswaplab_face_mask_padding_bottom", 0)),
+                int(get_sd_option("faceswaplab_face_mask_padding_left", 0)),
+            )
+            models_dir = get_sd_option(
+                "faceswaplab_facefusion_models_dir", DEFAULT_FACEFUSION_MODELS_DIR
+            )
+            return create_combined_mask(
+                aimg,
+                mask_types=mask_types,
+                occluder_model=occluder_model,
+                parser_model=parser_model,
+                mask_blur=mask_blur,
+                mask_padding=padding,
+                mask_regions=mask_regions,
+                models_dir=models_dir,
+            )
+        except Exception as e:
+            logger.warning(
+                "FaceFusion mask failed (%s), falling back to legacy mask.", e
+            )
+
     mask1 = generate_face_mask(aimg, device=shared.device)
     mask2 = generate_face_mask(bgr_fake, device=shared.device)
     mask = dilate_mask(cv2.bitwise_or(mask1, mask2))
@@ -216,9 +259,21 @@ class UpscaledINSwapper(INSwapper):
                         bgr_fake, inswapper_options=options, k=k
                     )
 
+                    use_ff_mask = (
+                        get_sd_option("faceswaplab_mask_mode", "facefusion")
+                        == "facefusion"
+                        and bool(
+                            get_sd_option(
+                                "faceswaplab_face_mask_types",
+                                ["box", "occlusion", "region"],
+                            )
+                        )
+                    )
+                    use_mask = options.improved_mask or use_ff_mask
+
                     fake_diff: CV2ImgU8 = None  # type: ignore
 
-                    if not options.improved_mask:
+                    if not use_mask:
                         # If improved mask is not used, we should compute before sharpen and color correction (better diff)
                         fake_diff = compute_diff(bgr_fake, aimg=aimg)
 
@@ -237,7 +292,7 @@ class UpscaledINSwapper(INSwapper):
                         )
                         bgr_fake = pil_to_cv2(bgr_fake_pil)
 
-                    if options.improved_mask:
+                    if use_mask:
                         if k == 1:
                             logger.warning(
                                 "Please note that improved mask does not work well without upscaling. Set upscaling to Lanczos at least if you want speed and want to use improved mask."

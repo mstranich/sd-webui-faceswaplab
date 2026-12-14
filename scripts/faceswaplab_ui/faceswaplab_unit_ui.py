@@ -263,6 +263,10 @@ Otherwise, read the [doc](https://glucauze.github.io/sd-webui-faceswaplab/doc/) 
                 id_prefix=f"{id_prefix}_face{unit_num}_postinpainting",
             )
 
+        from scripts.faceswaplab_ui.facefusion_mask_ui import facefusion_mask_ui
+
+        facefusion_mask_ui(id_prefix=f"{id_prefix}_face{unit_num}")
+
     gradio_components: List[gr.components.Component] = (
         [
             img,

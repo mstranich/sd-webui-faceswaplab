@@ -262,5 +262,120 @@ def on_ui_settings() -> None:
         ),
     )
 
+    from scripts.faceswaplab_swapping.facefusion_masker import (
+        DEFAULT_FACEFUSION_MODELS_DIR,
+        FACE_MASK_REGION_SET,
+    )
+
+    shared.opts.add_option(
+        "faceswaplab_mask_mode",
+        shared.OptionInfo(
+            "facefusion",
+            "Face Mask engine (facefusion = Box + XSeg + BiSeNet, legacy = original BiSeNet)",
+            gr.Radio,
+            {"choices": ["facefusion", "legacy"]},
+            section=section,
+        ),
+    )
+    shared.opts.add_option(
+        "faceswaplab_face_mask_types",
+        shared.OptionInfo(
+            ["box", "occlusion", "region"],
+            "FaceFusion Mask types",
+            gr.CheckboxGroup,
+            {"choices": ["box", "occlusion", "region"]},
+            section=section,
+        ),
+    )
+    shared.opts.add_option(
+        "faceswaplab_face_occluder_model",
+        shared.OptionInfo(
+            "xseg_3",
+            "FaceFusion Occluder model",
+            gr.Dropdown,
+            {"choices": ["xseg_3", "xseg_1", "xseg_2", "many"]},
+            section=section,
+        ),
+    )
+    shared.opts.add_option(
+        "faceswaplab_face_parser_model",
+        shared.OptionInfo(
+            "bisenet_resnet_34",
+            "FaceFusion Parser model (for region mask)",
+            gr.Dropdown,
+            {"choices": ["bisenet_resnet_34", "bisenet_resnet_18"]},
+            section=section,
+        ),
+    )
+    shared.opts.add_option(
+        "faceswaplab_face_mask_regions",
+        shared.OptionInfo(
+            [k for k in FACE_MASK_REGION_SET.keys() if k != "mouth"],
+            "FaceFusion Mask regions (uncheck mouth/lower-lip to preserve original mouth/tongue)",
+            gr.CheckboxGroup,
+            {"choices": list(FACE_MASK_REGION_SET.keys())},
+            section=section,
+        ),
+    )
+    shared.opts.add_option(
+        "faceswaplab_face_mask_blur",
+        shared.OptionInfo(
+            0.3,
+            "FaceFusion Box mask blur",
+            gr.Slider,
+            {"minimum": 0.0, "maximum": 1.0, "step": 0.05},
+            section=section,
+        ),
+    )
+    shared.opts.add_option(
+        "faceswaplab_face_mask_padding_top",
+        shared.OptionInfo(
+            0,
+            "FaceFusion Box mask padding top (%)",
+            gr.Slider,
+            {"minimum": 0, "maximum": 100, "step": 1},
+            section=section,
+        ),
+    )
+    shared.opts.add_option(
+        "faceswaplab_face_mask_padding_right",
+        shared.OptionInfo(
+            0,
+            "FaceFusion Box mask padding right (%)",
+            gr.Slider,
+            {"minimum": 0, "maximum": 100, "step": 1},
+            section=section,
+        ),
+    )
+    shared.opts.add_option(
+        "faceswaplab_face_mask_padding_bottom",
+        shared.OptionInfo(
+            0,
+            "FaceFusion Box mask padding bottom (%)",
+            gr.Slider,
+            {"minimum": 0, "maximum": 100, "step": 1},
+            section=section,
+        ),
+    )
+    shared.opts.add_option(
+        "faceswaplab_face_mask_padding_left",
+        shared.OptionInfo(
+            0,
+            "FaceFusion Box mask padding left (%)",
+            gr.Slider,
+            {"minimum": 0, "maximum": 100, "step": 1},
+            section=section,
+        ),
+    )
+    shared.opts.add_option(
+        "faceswaplab_facefusion_models_dir",
+        shared.OptionInfo(
+            DEFAULT_FACEFUSION_MODELS_DIR,
+            "FaceFusion ONNX models directory (fallback if not in models/faceswaplab/masks)",
+            gr.Textbox,
+            section=section,
+        ),
+    )
+
 
 script_callbacks.on_ui_settings(on_ui_settings)
