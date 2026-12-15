@@ -420,6 +420,26 @@ def on_ui_settings() -> None:
             section=section,
         ),
     )
+    shared.opts.add_option(
+        "faceswaplab_face_landmarker_model",
+        shared.OptionInfo(
+            "2dfan4",
+            "Face Landmarker Model",
+            gr.Dropdown,
+            {"choices": ["2dfan4", "peppa_wutz", "many"]},
+            section=section,
+        ),
+    )
+    shared.opts.add_option(
+        "faceswaplab_face_landmarker_score",
+        shared.OptionInfo(
+            0.5,
+            "Face Landmarker Score",
+            gr.Slider,
+            {"minimum": 0.0, "maximum": 1.0, "step": 0.05},
+            section=section,
+        ),
+    )
 
 
 script_callbacks.on_ui_settings(on_ui_settings)

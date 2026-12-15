@@ -265,9 +265,11 @@ Otherwise, read the [doc](https://glucauze.github.io/sd-webui-faceswaplab/doc/) 
 
         from scripts.faceswaplab_ui.facefusion_mask_ui import facefusion_mask_ui
         from scripts.faceswaplab_ui.face_detector_ui import face_detector_ui
+        from scripts.faceswaplab_ui.face_landmarker_ui import face_landmarker_ui
 
         facefusion_mask_ui(id_prefix=f"{id_prefix}_face{unit_num}")
         face_detector_ui(id_prefix=f"{id_prefix}_face{unit_num}")
+        face_landmarker_ui(id_prefix=f"{id_prefix}_face{unit_num}")
 
     gradio_components: List[gr.components.Component] = (
         [

@@ -442,12 +442,33 @@ def get_faces(
             angles=fd_angles,
             models_dir=models_dir,
         )
+        from scripts.faceswaplab_swapping.face_landmarker import (
+            convert_landmark_68_to_5,
+            detect_face_landmarks,
+        )
+
+        fl_model = get_sd_option("faceswaplab_face_landmarker_model", "2dfan4")
+        fl_score = float(get_sd_option("faceswaplab_face_landmarker_score", 0.5))
+
         for bbox, kps, sc in zip(bboxes, kps_list, scores):
+            lmk68, lmk_score = detect_face_landmarks(
+                img_data,
+                bbox,
+                model=fl_model,
+                score_thresh=fl_score,
+                models_dir=models_dir,
+            )
+            if lmk68 is not None:
+                kps = convert_landmark_68_to_5(lmk68, models_dir=models_dir)
             face = InsightFace(bbox=bbox, kps=kps, det_score=sc)
             for taskname, model in face_analyser.models.items():
                 if taskname == "detection":
                     continue
                 model.get(img_data, face)
+            if lmk68 is not None:
+                face.landmark_3d_68 = np.pad(
+                    lmk68, ((0, 0), (0, 1)), mode="constant"
+                )
             faces.append(face)
     except Exception as e:
         logger.warning(
