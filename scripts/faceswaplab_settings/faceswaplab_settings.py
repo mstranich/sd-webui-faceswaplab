@@ -372,8 +372,51 @@ def on_ui_settings() -> None:
         "faceswaplab_facefusion_models_dir",
         shared.OptionInfo(
             DEFAULT_FACEFUSION_MODELS_DIR,
-            "FaceFusion ONNX models directory (fallback if not in models/faceswaplab/masks)",
+            "ONNX models directory (fallback if not in models/faceswaplab/)",
             gr.Textbox,
+            section=section,
+        ),
+    )
+
+    from scripts.faceswaplab_swapping.face_detector import DETECTOR_SIZES
+
+    shared.opts.add_option(
+        "faceswaplab_face_detector_model",
+        shared.OptionInfo(
+            "yolo_face",
+            "Face Detector Model",
+            gr.Dropdown,
+            {"choices": ["yolo_face", "retinaface", "scrfd", "yunet", "many"]},
+            section=section,
+        ),
+    )
+    shared.opts.add_option(
+        "faceswaplab_face_detector_size",
+        shared.OptionInfo(
+            "640x640",
+            "Face Detector Size",
+            gr.Dropdown,
+            {"choices": DETECTOR_SIZES},
+            section=section,
+        ),
+    )
+    shared.opts.add_option(
+        "faceswaplab_face_detector_angles",
+        shared.OptionInfo(
+            [0],
+            "Face Detector Angles",
+            gr.CheckboxGroup,
+            {"choices": [0, 90, 180, 270]},
+            section=section,
+        ),
+    )
+    shared.opts.add_option(
+        "faceswaplab_face_detector_score",
+        shared.OptionInfo(
+            0.5,
+            "Face Detector Score",
+            gr.Slider,
+            {"minimum": 0.0, "maximum": 1.0, "step": 0.05},
             section=section,
         ),
     )

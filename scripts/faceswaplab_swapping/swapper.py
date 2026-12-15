@@ -418,8 +418,44 @@ def get_faces(
         det_size=det_size, det_thresh=det_thresh, use_gpu=not is_cpu_provider()
     )
 
-    # Get the detected faces from the image using the analysis model
-    faces = face_analyser.get(img_data)
+    # Get the detected faces using Face Detector ONNX models, with insightface fallback
+    faces: List[Face] = []
+    try:
+        from insightface.app.common import Face as InsightFace
+        from scripts.faceswaplab_swapping.face_detector import (
+            DEFAULT_FACEFUSION_MODELS_DIR,
+            detect_faces,
+        )
+
+        fd_model = get_sd_option("faceswaplab_face_detector_model", "yolo_face")
+        fd_size = get_sd_option("faceswaplab_face_detector_size", "640x640")
+        fd_score = float(get_sd_option("faceswaplab_face_detector_score", det_thresh))
+        fd_angles = get_sd_option("faceswaplab_face_detector_angles", [0])
+        models_dir = get_sd_option(
+            "faceswaplab_facefusion_models_dir", DEFAULT_FACEFUSION_MODELS_DIR
+        )
+        bboxes, kps_list, scores = detect_faces(
+            img_data,
+            model=fd_model,
+            size=fd_size,
+            score=fd_score,
+            angles=fd_angles,
+            models_dir=models_dir,
+        )
+        for bbox, kps, sc in zip(bboxes, kps_list, scores):
+            face = InsightFace(bbox=bbox, kps=kps, det_score=sc)
+            for taskname, model in face_analyser.models.items():
+                if taskname == "detection":
+                    continue
+                model.get(img_data, face)
+            faces.append(face)
+    except Exception as e:
+        logger.warning(
+            "Face Detector (%s) failed, falling back to insightface: %s",
+            get_sd_option("faceswaplab_face_detector_model", "yolo_face"),
+            e,
+        )
+        faces = face_analyser.get(img_data)
 
     # If no faces are detected and the detection size is larger than 320x320,
     # recursively call the function with a smaller detection size
