@@ -1,3 +1,11 @@
+# FaceSwapLab (reForge Edition)
+
+> **Fork & Credits:** This is an actively maintained fork of [glucauze/sd-webui-faceswaplab](https://github.com/glucauze/sd-webui-faceswaplab), modernized for **stable-diffusion-webui-reForge** (Python 3.12 + Gradio 6) with enhanced **Face Mask**, **Face Detector**, **Face Landmarker**, and **Face Selector** modules.
+>
+> Full credit to **glucauze** for the original FaceSwapLab architecture, community PR contributors, **FaceFusion** (ONNX masking/detection/landmarking/selection concepts & models), and **InsightFace**.
+
+---
+
 # FaceSwapLab for a1111/Vlad
 
 V1.2.3 : Breaking change for settings, please read changelog.
