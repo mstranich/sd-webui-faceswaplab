@@ -441,5 +441,72 @@ def on_ui_settings() -> None:
         ),
     )
 
+    from scripts.faceswaplab_swapping.face_selector import (
+        FACE_SELECTOR_GENDERS,
+        FACE_SELECTOR_MODES,
+        FACE_SELECTOR_ORDERS,
+    )
+
+    shared.opts.add_option(
+        "faceswaplab_face_selector_mode",
+        shared.OptionInfo(
+            "many",
+            "Face Selector Mode",
+            gr.Dropdown,
+            {"choices": FACE_SELECTOR_MODES},
+            section=section,
+        ),
+    )
+    shared.opts.add_option(
+        "faceswaplab_face_selector_order",
+        shared.OptionInfo(
+            "left-right",
+            "Face Selector Order",
+            gr.Dropdown,
+            {"choices": FACE_SELECTOR_ORDERS},
+            section=section,
+        ),
+    )
+    shared.opts.add_option(
+        "faceswaplab_face_selector_gender",
+        shared.OptionInfo(
+            "none",
+            "Face Selector Gender",
+            gr.Dropdown,
+            {"choices": FACE_SELECTOR_GENDERS},
+            section=section,
+        ),
+    )
+    shared.opts.add_option(
+        "faceswaplab_face_selector_age_start",
+        shared.OptionInfo(
+            0,
+            "Face Selector Age Start",
+            gr.Slider,
+            {"minimum": 0, "maximum": 100, "step": 1},
+            section=section,
+        ),
+    )
+    shared.opts.add_option(
+        "faceswaplab_face_selector_age_end",
+        shared.OptionInfo(
+            100,
+            "Face Selector Age End",
+            gr.Slider,
+            {"minimum": 0, "maximum": 100, "step": 1},
+            section=section,
+        ),
+    )
+    shared.opts.add_option(
+        "faceswaplab_reference_face_distance",
+        shared.OptionInfo(
+            0.6,
+            "Reference Face Distance",
+            gr.Slider,
+            {"minimum": 0.0, "maximum": 1.5, "step": 0.05},
+            section=section,
+        ),
+    )
+
 
 script_callbacks.on_ui_settings(on_ui_settings)

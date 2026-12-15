@@ -156,22 +156,6 @@ def faceswap_unit_ui(
                     interactive=True,
                 )
 
-            gr.Markdown(
-                """Select the face to be swapped, you can sort by size or use the same gender as the desired face:"""
-            )
-            with gr.Row():
-                same_gender = gr.Checkbox(
-                    False,
-                    placeholder="Same Gender",
-                    label="Same Gender",
-                    elem_id=f"{id_prefix}_face{unit_num}_same_gender",
-                )
-                sort_by_size = gr.Checkbox(
-                    False,
-                    placeholder="Sort by size",
-                    label="Sort by size (larger>smaller)",
-                    elem_id=f"{id_prefix}_face{unit_num}_sort_by_size",
-                )
             target_faces_index = gr.Textbox(
                 value=f"{unit_num-1}",
                 placeholder="Which face to swap (comma separated), start from 0 (by gender if same_gender is enabled)",
@@ -249,6 +233,10 @@ Otherwise, read the [doc](https://glucauze.github.io/sd-webui-faceswaplab/doc/) 
                 elem_id=f"{id_prefix}_face{unit_num}_min_ref_similarity",
             )
 
+        from scripts.faceswaplab_ui.face_selector_ui import face_selector_ui
+
+        face_selector_ui(id_prefix=f"{id_prefix}_face{unit_num}")
+
         with gr.Accordion(label="Pre-Inpainting (before swapping)", open=False):
             gr.Markdown("Pre-inpainting sends face to inpainting before swapping")
             pre_inpainting = face_inpainting_ui(
@@ -278,8 +266,6 @@ Otherwise, read the [doc](https://glucauze.github.io/sd-webui-faceswaplab/doc/) 
             batch_files,
             blend_faces,
             enable,
-            same_gender,
-            sort_by_size,
             check_similarity,
             compute_similarity,
             min_sim,

@@ -496,8 +496,19 @@ def get_faces(
                 )
 
     try:
-        # Sort the detected faces based on their x-coordinate of the bounding box
-        return sorted(faces, key=lambda x: x.bbox[0])  # type: ignore
+        from scripts.faceswaplab_swapping.face_selector import select_faces
+
+        return select_faces(
+            faces,
+            mode=get_sd_option("faceswaplab_face_selector_mode", "many"),
+            order=get_sd_option("faceswaplab_face_selector_order", "left-right"),
+            gender=get_sd_option("faceswaplab_face_selector_gender", "none"),
+            age_start=int(get_sd_option("faceswaplab_face_selector_age_start", 0)),
+            age_end=int(get_sd_option("faceswaplab_face_selector_age_end", 100)),
+            ref_distance=float(
+                get_sd_option("faceswaplab_reference_face_distance", 0.6)
+            ),
+        )
     except Exception as e:
         logger.error("Failed to get faces %s", e)
         traceback.print_exc()
@@ -788,8 +799,8 @@ def process_image_unit(
 
             face_filtering_options = FaceFilteringOptions(
                 faces_index=unit.faces_index,
-                source_gender=src_face["gender"] if unit.same_gender else None,
-                sort_by_face_size=unit.sort_by_size,
+                source_gender=None,
+                sort_by_face_size=False,
             )
 
             target_faces: List[Face] = filter_faces(

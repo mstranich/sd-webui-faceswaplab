@@ -28,10 +28,6 @@ class FaceSwapUnitSettings:
     blend_faces: bool
     # Enable this unit
     enable: bool
-    # Use same gender filtering
-    same_gender: bool
-    # Sort faces by their size (from larger to smaller)
-    sort_by_size: bool
     # If True, discard images with low similarity
     check_similarity: bool
     # if True will compute similarity and add it to the image info
@@ -73,8 +69,6 @@ class FaceSwapUnitSettings:
             _batch_files=dto.get_batch_images(),
             blend_faces=dto.blend_faces,
             enable=True,
-            same_gender=dto.same_gender,
-            sort_by_size=dto.sort_by_size,
             check_similarity=dto.check_similarity,
             _compute_similarity=dto.compute_similarity,
             min_ref_sim=dto.min_ref_sim,
